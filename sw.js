@@ -1,5 +1,5 @@
 /* FOVA SRL: funziona anche senza rete. App e dati in cache, mappa salvata man mano che la guardi. */
-const V = 'fova-3.0.0';
+const V = 'fova-3.1.0';
 const SHELL = ['./', 'index.html', 'app.js', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'data/locali.json'];
 const TILES = 'fova-tiles';
 const MAX_TILES = 4000;

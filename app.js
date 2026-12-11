@@ -1,7 +1,7 @@
 /* FOVA SRL — clienti, scadenze, fatturato e listini per il giro di Venezia e provincia. I dati restano sul dispositivo. */
 {
 'use strict';
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -403,7 +403,7 @@ function openSheet(id) {
   const seg = (f, opts) => `<div class="seg" data-live="${f}">${opts.map(o => `<button aria-pressed="${String(lv[f]) === String(o[0])}" data-val="${o[0]}">${o[1]}</button>`).join('')}</div>`;
   $('#sh-b').innerHTML = top + `
   <div class="big2"><button class="o" data-ev="visita">Segna visita</button><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=walking" target="_blank" rel="noopener">${ic('nav')}Indicazioni</a></div>
-  <div class="mini">${tel ? `<a href="tel:${esc(tel)}">${ic('tel', 18)}${esc(v.p)}</a>` : ''}${v.c ? `<a href="${esc(v.c)}" target="_blank" rel="noopener">${ic('wine', 18)}Carta vini</a>` : ''}${v.ig ? `<a href="${esc(v.ig)}" target="_blank" rel="noopener">${ic('ig', 18)}Instagram</a>` : ''}${v.fb ? `<a href="${esc(v.fb)}" target="_blank" rel="noopener">${ic('fb', 18)}Facebook</a>` : ''}${v.w ? `<a href="${esc(v.w)}" target="_blank" rel="noopener">${ic('web', 18)}Sito</a>` : ''}<button data-ev="nota">Nota</button></div>
+  <div class="mini">${tel ? `<a href="tel:${esc(tel)}">${ic('tel', 18)}${esc(v.p)}</a>` : ''}${v.c ? `<a href="${esc(v.c)}" target="_blank" rel="noopener">${ic('wine', 18)}Carta vini</a>` : ''}${v.ig ? `<a href="${esc(v.ig)}" target="_blank" rel="noopener">${ic('ig', 18)}Instagram</a>` : ''}${v.fb ? `<a href="${esc(v.fb)}" target="_blank" rel="noopener">${ic('fb', 18)}Facebook</a>` : ''}${v.w ? `<a href="${esc(v.w)}" target="_blank" rel="noopener">${ic('web', 18)}Sito</a>` : ''}${(r.docs || []).map(d => `<a href="${esc(d[1])}" target="_blank" rel="noopener">${esc(d[0])}</a>`).join('')}<button data-ev="nota">Nota</button></div>
   ${r.rel === 'cliente' ? '<p class="sub" style="font-size:13px;margin-top:-6px">Gli ordini si aggiornano da soli dalle copie degli ordini inviati.</p>' : ''}
   <label class="fld"><span>Prossimo passo</span><input data-f="prossimo.txt" value="${esc(r.prossimo && r.prossimo.txt || '')}" placeholder="Es. portare il Soave in assaggio"></label>
   <label class="fld"><span>Quando</span><input type="date" data-f="prossimo.d" value="${esc(r.prossimo && r.prossimo.d || '')}"></label>
@@ -509,11 +509,13 @@ $('#clienti').addEventListener('click', e => {
 function renderListini() {
   const ls = LIST.listini || [];
   const isNew = l => l.data && daysSince(l.data) <= 14 && (S.seen[l.dist] || '') < l.data;
-  $('#listini').innerHTML = `<h1>Listini</h1><p class="sub">${LIST.aggiornato ? 'Dalla posta di lavoro, aggiornati al ' + fmtD(LIST.aggiornato) : 'Apri i tuoi dati per vedere i listini.'}</p>
-  <a class="btn" style="margin-bottom:14px" href="${GMAIL}#search/${encodeURIComponent('listino newer_than:30d')}" target="_blank" rel="noopener">${ic('mail', 18)}Cerca listini nuovi in Gmail</a>
+  const a = (href, txt, cls) => `<a class="btn sm ${cls || ''}" href="${esc(href)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+  $('#listini').innerHTML = `<h1>Listini</h1><p class="sub">I file della tua cartella “listini definitivo” su Drive${LIST.aggiornato ? ', aggiornati al ' + fmtD(LIST.aggiornato) : ''}.</p>
+  ${LIST.cartella ? `<a class="btn" style="margin-bottom:14px" href="${esc(LIST.cartella)}" target="_blank" rel="noopener">Apri la cartella su Drive</a>` : ''}
   ${ls.map(l => `<div class="dist"><h3>${esc(l.dist)}${isNew(l) ? '<span class="new">Nuovo</span>' : ''}</h3><p class="when">${esc(l.ultimo)}${l.data ? ' · <b>' + fmtD(l.data) + '</b>' : ''}</p>
-    ${l.link ? `<a class="btn sm pri" href="${esc(l.link)}" target="_blank" rel="noopener">${ic('mail', 18)}Apri il listino</a>` : ''}
+    <div class="btnrow">${(l.file || []).map((f, i) => a(f[1], f[0], i === 0 ? 'pri' : '')).join('')}${l.cartella ? a(l.cartella, 'Cartella') : ''}</div>
     ${(l.novita && l.novita.length) || l.condizioni ? `<details class="more"><summary>Novità e condizioni</summary>${l.novita && l.novita.length ? `<ul>${l.novita.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${l.condizioni ? `<div class="cond">${esc(l.condizioni)}</div>` : ''}</details>` : ''}</div>`).join('')}
+  ${(LIST.extra || []).length ? `<div class="dist"><h3>Altro su Drive</h3><div class="btnrow">${LIST.extra.map(e => a(e[1], e[0])).join('')}</div></div>` : ''}
   <p class="sub" style="font-size:13px">Condizioni riassunte: verifica sempre sul listino in vigore.</p>`;
   for (const l of ls) if (l.data) S.seen[l.dist] = l.data; saveLater('set'); setTimeout(updBadge, 50);
 }
@@ -642,8 +644,8 @@ async function fetchEnc() { const res = await fetch('data/clienti.enc.json?t=' +
 async function decryptWith(key, e) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.ct)))); }
 function applySeed(js) {
   let nOrd = 0;
-  for (const r of js.relazioni) { const before = R[r.id] ? (R[r.id].ordini || []).length : 0; mergeRel(r.id, JSON.parse(JSON.stringify(r))); nOrd += (R[r.id].ordini || []).length - before; }
-  LIST = { listini: js.listini || [], aggiornato: js.aggiornato || js.versione };
+  for (const r of js.relazioni) { const before = R[r.id] ? (R[r.id].ordini || []).length : 0; mergeRel(r.id, JSON.parse(JSON.stringify(r))); if (r.docs) R[r.id].docs = r.docs; nOrd += (R[r.id].ordini || []).length - before; }
+  LIST = { listini: js.listini || [], aggiornato: js.aggiornato || js.versione, cartella: js.cartella || '', extra: js.extra || [] };
   S.seedVer = js.versione; finish(); return nOrd;
 }
 async function unlock(pw) {
